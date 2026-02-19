@@ -4,6 +4,7 @@ import pytest
 from playlist_seq.features import TrackFeatures
 from playlist_seq.sequencer import (
     arc_penalty,
+    generate_peak_valley_targets,
     greedy_sequence,
     sequence,
     total_path_cost,
@@ -108,3 +109,37 @@ class TestSequence:
         tracks = [_make_track(title=f"T{i}", energy=i/5) for i in range(5)]
         result = sequence(tracks, optimizer="greedy+2opt")
         assert len(result) == 5
+
+    def test_peak_valley_mode(self):
+        tracks = [_make_track(title=f"T{i}", energy=i / 9) for i in range(10)]
+        result = sequence(tracks, arc_mode="peak-valley")
+        assert len(result) == 10
+        # Energy should rise then fall — last track should be lower than max
+        energies = [t.energy for t in result]
+        assert energies[-1] < max(energies)
+
+    def test_custom_arc_targets(self):
+        targets = [0.9, 0.7, 0.5, 0.3, 0.1]
+        tracks = [_make_track(title=f"T{i}", energy=i / 4) for i in range(5)]
+        result = sequence(tracks, arc_targets=targets, arc_strength=1.0)
+        assert len(result) == 5
+
+
+class TestPeakValleyTargets:
+    def test_length_matches(self):
+        for n in [1, 5, 10, 20, 50]:
+            targets = generate_peak_valley_targets(n)
+            assert len(targets) == n
+
+    def test_peak_in_first_half(self):
+        targets = generate_peak_valley_targets(10)
+        peak_idx = targets.index(max(targets))
+        assert peak_idx <= 5  # peak at ~40%
+
+    def test_starts_low_ends_low(self):
+        targets = generate_peak_valley_targets(10)
+        assert targets[0] < targets[4]  # starts lower than peak
+        assert targets[-1] < targets[4]  # ends lower than peak
+
+    def test_single_track(self):
+        assert generate_peak_valley_targets(1) == [0.7]

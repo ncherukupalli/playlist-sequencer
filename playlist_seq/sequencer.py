@@ -45,6 +45,30 @@ def arc_penalty(
     return 0.0
 
 
+def generate_peak_valley_targets(n: int) -> list[float]:
+    """Generate a peak-valley energy curve for n tracks.
+
+    Shape: ramp up to peak at ~40% through, then descend.
+    Produces a smooth hill: [0.4, 0.7, 1.0, 0.8, 0.5, 0.2, ...]
+    """
+    if n <= 1:
+        return [0.7] * n
+    peak_pos = max(1, int(n * 0.4))
+    targets = []
+    for i in range(n):
+        if i <= peak_pos:
+            # Ramp up
+            targets.append(0.3 + 0.7 * (i / peak_pos))
+        else:
+            # Ramp down
+            remaining = n - 1 - peak_pos
+            if remaining > 0:
+                targets.append(1.0 - 0.8 * ((i - peak_pos) / remaining))
+            else:
+                targets.append(0.2)
+    return targets
+
+
 def target_arc_penalty(
     track: TrackFeatures, target_energy: float, strength: float = 0.5
 ) -> float:
@@ -176,6 +200,10 @@ def sequence(
     arc_strength: float = 0.5,
 ) -> list[TrackFeatures]:
     """Main entry point: sequence tracks using the specified algorithm."""
+    # Generate targets for peak-valley if no custom targets provided
+    if arc_mode == "peak-valley" and not arc_targets:
+        arc_targets = generate_peak_valley_targets(len(tracks))
+
     order = greedy_sequence(tracks, weights, arc_mode, arc_targets, arc_strength)
 
     if optimizer == "greedy+2opt":

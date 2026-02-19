@@ -21,7 +21,7 @@ from .features import (
     resolve_audio_file,
 )
 from .musicbrainz import lookup_mbid
-from .output import export_json, format_ascii_viz, format_table
+from .output import export_json, format_ascii_viz, format_rich_table, format_table
 from .sequencer import sequence
 
 logger = logging.getLogger("playlist_seq")
@@ -119,6 +119,7 @@ def _parse_arc_targets(ctx, param, value: Optional[str]) -> Optional[list[float]
     help="Output file path (.json or .txt). Default: stdout.",
 )
 @click.option("--viz", is_flag=True, help="Print ASCII energy curve.")
+@click.option("--plain", is_flag=True, help="Use plain text output instead of rich formatting.")
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose logging.")
 @click.version_option(version=__version__)
 def main(
@@ -133,6 +134,7 @@ def main(
     spotify: Optional[str],
     output_path: Optional[Path],
     viz: bool,
+    plain: bool,
     verbose: bool,
 ) -> None:
     """Sequence a playlist for optimal audio flow.
@@ -222,16 +224,18 @@ def main(
     )
 
     # --- Output ---
-    table = format_table(ordered, title, arc, optimizer, weights)
-
     if output_path and output_path.suffix == ".json":
         export_json(ordered, title, arc, optimizer, weights, output_path)
         click.echo(f"Exported to {output_path}", err=True)
     elif output_path:
+        table = format_table(ordered, title, arc, optimizer, weights)
         output_path.write_text(table)
         click.echo(f"Written to {output_path}", err=True)
-    else:
+    elif plain:
+        table = format_table(ordered, title, arc, optimizer, weights)
         click.echo(table)
+    else:
+        format_rich_table(ordered, title, arc, optimizer, weights)
 
     if viz:
         click.echo()
