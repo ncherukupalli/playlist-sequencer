@@ -1,0 +1,5 @@
+click>=8.1
+spotipy>=2.23
+musicbrainzngs>=0.7
+thefuzz[speedup]>=0.20
+rich>=13.0
