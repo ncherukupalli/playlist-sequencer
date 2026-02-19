@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "playlist-sequencer"
+version = "0.1.0"
+description = "Intelligent song ordering based on audio features"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Nikhil Cherukupalli", email = "nikhilrcherukupalli@gmail.com"},
+]
+dependencies = [
+    "click>=8.1",
+    "spotipy>=2.23",
+    "musicbrainzngs>=0.7",
+    "thefuzz[speedup]>=0.20",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+essentia = [
+    "essentia",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.scripts]
+playlist-seq = "playlist_seq.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["playlist_seq*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
